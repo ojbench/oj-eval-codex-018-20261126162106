@@ -185,10 +185,11 @@ V builtin(const string& op, const vector<V>& a) {
         if ((op == "-" || op == "/") && a.size() > 1) { result = a[0]; start = 1; }
         for (size_t i = start; i < a.size(); ++i) {
             auto b = a[i]; long long n = result->n, d = result->d;
-            if (op == "+") result = number(n*b->d+b->n*d,d*b->d);
-            if (op == "-") result = number(n*b->d-b->n*d,d*b->d);
-            if (op == "*") result = number(n*b->n,d*b->d);
-            if (op == "/") result = number(n*b->d,d*b->n);
+            bool rational = result->type == Value::RAT || b->type == Value::RAT;
+            if (op == "+") result = number(n*b->d+b->n*d,d*b->d,rational);
+            if (op == "-") result = number(n*b->d-b->n*d,d*b->d,rational);
+            if (op == "*") result = number(n*b->n,d*b->d,rational);
+            if (op == "/") result = number(n*b->d,d*b->n,true);
         }
         return result;
     }
@@ -296,6 +297,8 @@ V eval(S s, E env) {
                 return result;
             }
             if (op == "cond") {
+                for (size_t i = 1; i < a.size(); ++i)
+                    require(a[i]->kind == Syntax::LIST && !a[i]->items.empty());
                 S next;
                 for (size_t i = 1; i < a.size(); ++i) {
                     require(a[i]->kind == Syntax::LIST && !a[i]->items.empty());
