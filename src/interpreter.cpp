@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cctype>
 #include <climits>
+#include <cstdint>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -107,6 +108,7 @@ V textValue(Value::Type t, const string& s) { auto v = value(t); v->text = s; re
 V pairValue(V a, V b) { auto v = value(Value::PAIR); v->car = a; v->cdr = b; return v; }
 bool truth(V v) { return v->type != Value::BOOL || v->n; }
 bool numeric(V v) { return v->type == Value::INT || v->type == Value::RAT; }
+long long int32(long long n) { return static_cast<int32_t>(static_cast<uint32_t>(n)); }
 bool integerToken(const string& s) {
     size_t i = (!s.empty() && (s[0] == '+' || s[0] == '-')) ? 1 : 0;
     if (i == s.size()) return false;
@@ -117,10 +119,10 @@ V literal(S s) {
     if (s->kind == Syntax::STRING) return textValue(Value::STR, s->text);
     if (s->kind != Syntax::ATOM) return nullptr;
     if (s->text == "#t" || s->text == "#f") return boolean(s->text == "#t");
-    if (integerToken(s->text)) return number(stoll(s->text));
+    if (integerToken(s->text)) return number(int32(stoll(s->text)));
     auto p = s->text.find('/');
-    if (p != string::npos && integerToken(s->text.substr(0,p)) && integerToken(s->text.substr(p+1)))
-        return number(stoll(s->text.substr(0,p)), stoll(s->text.substr(p+1)), true);
+    if (p != string::npos && integerToken(s->text.substr(0,p)) && integerToken(s->text.substr(p+1)) && stoll(s->text.substr(p+1)) > 0)
+        return number(int32(stoll(s->text.substr(0,p))), int32(stoll(s->text.substr(p+1))), true);
     return nullptr;
 }
 string identifier(S s) {
@@ -186,10 +188,10 @@ V builtin(const string& op, const vector<V>& a) {
         for (size_t i = start; i < a.size(); ++i) {
             auto b = a[i]; long long n = result->n, d = result->d;
             bool rational = result->type == Value::RAT || b->type == Value::RAT;
-            if (op == "+") result = number(n*b->d+b->n*d,d*b->d,rational);
-            if (op == "-") result = number(n*b->d-b->n*d,d*b->d,rational);
-            if (op == "*") result = number(n*b->n,d*b->d,rational);
-            if (op == "/") result = number(n*b->d,d*b->n,true);
+            if (op == "+") result = number(int32(n*b->d+b->n*d),int32(d*b->d),rational);
+            if (op == "-") result = number(int32(n*b->d-b->n*d),int32(d*b->d),rational);
+            if (op == "*") result = number(int32(n*b->n),int32(d*b->d),rational);
+            if (op == "/") result = number(int32(n*b->d),int32(d*b->n),true);
         }
         return result;
     }
@@ -198,7 +200,7 @@ V builtin(const string& op, const vector<V>& a) {
         for (auto v : a) require(numeric(v));
         bool ok = true;
         for (size_t i = 1; i < a.size(); ++i) {
-            auto x = a[i-1]->n*a[i]->d, y = a[i]->n*a[i-1]->d;
+            auto x = int32(a[i-1]->n*a[i]->d), y = int32(a[i]->n*a[i-1]->d);
             ok &= op == "<" ? x < y : op == "<=" ? x <= y : op == "=" ? x == y : op == ">=" ? x >= y : x > y;
         }
         return boolean(ok);
@@ -309,7 +311,11 @@ V eval(S s, E env) {
                     for (size_t j = 1; j+1 < clause.size(); ++j) eval(clause[j],env);
                     next = clause.back(); break;
                 }
-                if (!next) return value(Value::VOID);
+                if (!next) {
+                    auto result = value(Value::VOID);
+                    result->explicitVoid = true;
+                    return result;
+                }
                 s = next; continue;
             }
             if (op == "lambda") { require(a.size() >= 3); return closure(a[1], a, 2, env); }
