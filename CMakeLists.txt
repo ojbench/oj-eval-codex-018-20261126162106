@@ -10,25 +10,18 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Remove custom output path settings, use default build directory
 
 set(SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/syntax.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/RE.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/parser.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/expr.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/value.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/evaluation.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/Def.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/interpreter.cpp
 )
 
 add_executable(code ${SOURCES})
 
 # Set C++ standard
 set_target_properties(code PROPERTIES
-    CXX_STANDARD 11
+    CXX_STANDARD 17
     CXX_STANDARD_REQUIRED ON
 )
 
 target_compile_options(code
   PRIVATE
-    -g
+    -O2 -Wall -Wextra
 )
